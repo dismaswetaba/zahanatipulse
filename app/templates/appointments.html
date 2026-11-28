@@ -1,0 +1,234 @@
+{% extends "base.html" %}
+
+{% block title %}Appointments – ZahanatiPulse{% endblock %}
+
+{% block content %}
+    <h1>Appointments</h1>
+
+    {% if session.role == "receptionist" %}
+    <section class="panel">
+        <h2>Book an appointment</h2>
+        <form id="book-form">
+            <label for="patient-search">Find patient</label>
+            <input type="search" id="patient-search"
+                   placeholder="Type a name or patient number">
+
+            <label for="patient">Patient</label>
+            <select id="patient" required></select>
+
+            <label for="when">Date and time (Kenya time)</label>
+            <input type="datetime-local" id="when" required>
+
+            <label for="service">Service</label>
+            <select id="service" required>
+                {% for service in services %}
+                    <option>{{ service }}</option>
+                {% endfor %}
+            </select>
+
+            <button type="submit">Book appointment</button>
+            <p id="book-message" class="message" role="status"></p>
+        </form>
+    </section>
+    {% endif %}
+
+    <section class="panel">
+        <h2>Appointments</h2>
+
+        <label for="status-filter">Show</label>
+        <select id="status-filter">
+            <option value="Scheduled">Scheduled</option>
+            <option value="Completed">Completed</option>
+            <option value="Cancelled">Cancelled</option>
+            <option value="all">All</option>
+        </select>
+
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>When</th>
+                        <th>Patient</th>
+                        <th>Service</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="appointments"></tbody>
+            </table>
+        </div>
+        <p id="empty" class="message" role="status"></p>
+    </section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const ROLE = {{ session.role|tojson }};
+    const tableBody = document.getElementById("appointments");
+    const emptyMessage = document.getElementById("empty");
+    const statusFilter = document.getElementById("status-filter");
+
+    function makeCell(text) {
+        const td = document.createElement("td");
+        td.textContent = text || "";
+        return td;
+    }
+
+    function formatWhen(isoText) {
+        return new Date(isoText).toLocaleString("en-GB", {
+            timeZone: "Africa/Nairobi",
+            dateStyle: "medium",
+            timeStyle: "short"
+        });
+    }
+
+    function actionButton(label, appointmentId, newStatus, question) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "small-button";
+        button.textContent = label;
+        button.addEventListener("click", () => {
+            if (confirm(question)) {
+                changeStatus(appointmentId, newStatus);
+            }
+        });
+        return button;
+    }
+
+    async function changeStatus(appointmentId, newStatus) {
+        emptyMessage.className = "message";
+        const response = await fetch("/api/appointments/" + appointmentId, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ status: newStatus })
+        });
+        if (!response.ok) {
+            const data = await response.json();
+            emptyMessage.className = "message bad";
+            emptyMessage.textContent = data.error || "Could not change the status.";
+            return;
+        }
+        loadAppointments();
+    }
+
+    async function loadAppointments() {
+        const status = encodeURIComponent(statusFilter.value);
+        try {
+            const response = await fetch("/api/appointments?status=" + status);
+            if (response.status === 401) {
+                window.location.href = "/login";
+                return;
+            }
+            if (!response.ok) {
+                throw new Error("Could not load appointments.");
+            }
+            const appointments = await response.json();
+            tableBody.replaceChildren();
+            emptyMessage.className = "message";
+            emptyMessage.textContent = appointments.length ? "" : "No appointments found.";
+
+            for (const item of appointments) {
+                const row = document.createElement("tr");
+                row.appendChild(makeCell(formatWhen(item.appointment_datetime)));
+                row.appendChild(makeCell(item.patient_number + " – " + item.patient_name));
+                row.appendChild(makeCell(item.service));
+                row.appendChild(makeCell(item.status));
+
+                const actionCell = document.createElement("td");
+                if (item.status === "Scheduled" && ROLE === "receptionist") {
+                    actionCell.appendChild(actionButton(
+                        "Cancel", item.appointment_id, "Cancelled",
+                        "Cancel this appointment?"));
+                }
+                if (item.status === "Scheduled" && ROLE === "clinician") {
+                    actionCell.appendChild(actionButton(
+                        "Mark completed", item.appointment_id, "Completed",
+                        "Mark this appointment as completed?"));
+                }
+                row.appendChild(actionCell);
+                tableBody.appendChild(row);
+            }
+        } catch (error) {
+            tableBody.replaceChildren();
+            emptyMessage.className = "message bad";
+            emptyMessage.textContent = error.message || "Network error.";
+        }
+    }
+
+    statusFilter.addEventListener("change", loadAppointments);
+
+    // ----- booking form (receptionist only) -----
+    const bookForm = document.getElementById("book-form");
+    if (bookForm) {
+        const patientSelect = document.getElementById("patient");
+        const patientSearch = document.getElementById("patient-search");
+        const whenInput = document.getElementById("when");
+
+        // Do not let the date picker offer times in the past.
+        const now = new Date(Date.now() - new Date().getTimezoneOffset() * 60000);
+        whenInput.min = now.toISOString().slice(0, 16);
+
+        async function loadPatientOptions() {
+            const term = encodeURIComponent(patientSearch.value.trim());
+            const response = await fetch("/api/patients?search=" + term);
+            if (!response.ok) {
+                return;
+            }
+            const patients = await response.json();
+            patientSelect.replaceChildren();
+            for (const patient of patients) {
+                const option = document.createElement("option");
+                option.value = patient.patient_id;
+                option.textContent = patient.patient_number + " – " + patient.full_name;
+                patientSelect.appendChild(option);
+            }
+        }
+
+        let searchTimer;
+        patientSearch.addEventListener("input", () => {
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(loadPatientOptions, 300);
+        });
+
+        bookForm.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            const message = document.getElementById("book-message");
+            message.className = "message";
+            message.textContent = "";
+
+            try {
+                const response = await fetch("/api/appointments", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        patient_id: patientSelect.value,
+                        appointment_datetime: whenInput.value,
+                        service: document.getElementById("service").value
+                    })
+                });
+                const data = await response.json();
+
+                if (response.ok) {
+                    message.className = "message ok";
+                    message.textContent = "Booked " + data.patient_name + " for " +
+                        formatWhen(data.appointment_datetime);
+                    whenInput.value = "";
+                    loadAppointments();
+                } else {
+                    message.className = "message bad";
+                    message.textContent = data.errors
+                        ? Object.values(data.errors).join(" ")
+                        : (data.error || "Something went wrong.");
+                }
+            } catch (error) {
+                message.className = "message bad";
+                message.textContent = "Network error. Please try again.";
+            }
+        });
+
+        loadPatientOptions();
+    }
+
+    loadAppointments();
+</script>
+{% endblock %}

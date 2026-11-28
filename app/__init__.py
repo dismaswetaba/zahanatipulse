@@ -33,8 +33,11 @@ def create_app():
 
     from app.auth.routes import auth_bp
     from app.patients.routes import patients_bp
+    #Added appontments module
+    from app.appointments.routes import appointments_bp
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(patients_bp)
+    app.register_blueprint(appointments_bp)
 
     return app
