@@ -134,3 +134,21 @@ body.app { display: block; }
 .message.ok { color: #2e7d32; }
 .message.bad { color: #c0392b; }
 
+
+/* ---- appointments page ---- */
+select {
+  width: 100%;
+  padding: 0.6rem;
+  margin-top: 0.3rem;
+  box-sizing: border-box;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  background: #fff;
+}
+.small-button {
+  width: auto;
+  margin: 0;
+  padding: 0.3rem 0.7rem;
+  font-size: 0.85rem;
+}
+

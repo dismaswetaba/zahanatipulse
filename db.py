@@ -10,9 +10,15 @@ load_dotenv()
  
 def get_connection():
     database_url = os.getenv("DATABASE_URL")
+
     if not database_url:
         raise RuntimeError("DATABASE_URL is not configured")
-    return psycopg2.connect(database_url)
+
+    return psycopg2.connect(
+        database_url,
+        connect_timeout=10
+    )
+
  
  
 def fetch_all(sql, params=()):

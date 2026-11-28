@@ -10,6 +10,14 @@ load_dotenv()
 
 def create_app():
     app = Flask(__name__)
+    from app.auth.routes import auth_bp
+    from app.patients.routes import patients_bp
+    from app.appointments.routes import appointments_bp
+
+    app.register_blueprint(auth_bp)
+    app.register_blueprint(patients_bp)
+    app.register_blueprint(appointments_bp)
+
     app.secret_key = os.getenv("SECRET_KEY")
 
     if not app.secret_key:
