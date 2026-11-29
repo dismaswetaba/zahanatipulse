@@ -1,6 +1,6 @@
 import os
 from contextlib import contextmanager
-
+ 
 import psycopg2
 from psycopg2.extras import RealDictCursor
 from dotenv import load_dotenv
@@ -19,7 +19,8 @@ def get_connection():
         connect_timeout=10
     )
 
-
+ 
+ 
 def fetch_all(sql, params=()):
     """Run a SELECT query and return all rows as dictionaries."""
     conn = get_connection()
@@ -35,8 +36,8 @@ def fetch_one(sql, params=()):
     """Run a SELECT query and return one row, or None if no row exists."""
     rows = fetch_all(sql, params)
     return rows[0] if rows else None
-
-
+ 
+ 
 @contextmanager
 def transaction():
     """Give the caller a cursor. Commit if the block succeeds, roll back if it fails."""

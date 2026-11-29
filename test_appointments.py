@@ -1,15 +1,15 @@
 from datetime import datetime, timedelta, timezone
-
+ 
 from app import create_app
 from db import get_connection
-
+ 
 app = create_app()
 DEMO_PASSWORD = "Demo@1234"
 EAT = timezone(timedelta(hours=3))
 failures = 0
 created_ids = []
-
-
+ 
+ 
 def login(client, email):
     response = client.post(
         "/api/auth/login",
@@ -17,8 +17,8 @@ def login(client, email):
     )
     assert response.status_code == 200, f"Login failed for {email}"
     return client
-
-
+ 
+ 
 def check(label, actual, expected):
     global failures
     ok = actual == expected
@@ -28,14 +28,14 @@ def check(label, actual, expected):
         f"{'PASS' if ok else 'FAIL'}  {label}  "
         f"(got {actual}, expected {expected})"
     )
-
-
+ 
+ 
 def future(days, hour=10, minute=0):
     """A time in the future, written the way the booking form sends it."""
     moment = datetime.now(EAT) + timedelta(days=days)
     return moment.replace(hour=hour, minute=minute, second=0, microsecond=0).strftime("%Y-%m-%dT%H:%M")
-
-
+ 
+ 
 def cleanup():
     if not created_ids:
         return
@@ -50,8 +50,8 @@ def cleanup():
                     )
     finally:
         conn.close()
-
-
+ 
+ 
 try:
     meru_reception = login(app.test_client(), "reception.meru@zahanatipulse.test")
     meru_clinician = login(app.test_client(), "clinician.meru@zahanatipulse.test")
@@ -59,7 +59,7 @@ try:
     meru_admin = login(app.test_client(), "admin.meru@zahanatipulse.test")
     kisumu_reception = login(app.test_client(), "reception.kisumu@zahanatipulse.test")
     anonymous = app.test_client()
-
+ 
     # --- Access control ---
     check("Anonymous -> list", anonymous.get("/api/appointments").status_code, 401)
     check("Pharmacist -> list", meru_pharmacist.get("/api/appointments").status_code, 403)
@@ -69,7 +69,7 @@ try:
         meru_clinician.post("/api/appointments", json={"patient_id": 1, "appointment_datetime": future(10), "service": "Laboratory"}).status_code,
         403,
     )
-
+ 
     # --- Booking ---
     when_one = future(10, 9, 30)
     response = meru_reception.post(
@@ -79,14 +79,14 @@ try:
             "appointment_datetime": when_one,
             "service": "General Consultation",
             "facility_id": 2,
-        },
+            },
     )
     check("Receptionist books an appointment", response.status_code, 201)
     first = response.get_json()
     created_ids.append(first["appointment_id"])
     check("New appointment is Scheduled", first["status"], "Scheduled")
     check("Response includes the patient name", first["patient_name"], "Mary Wanjiru")
-
+ 
     response = meru_reception.post(
         "/api/appointments",
         json={"patient_id": 2, "appointment_datetime": future(11, 14, 0), "service": "Laboratory"},
@@ -94,7 +94,7 @@ try:
     second = response.get_json()
     created_ids.append(second["appointment_id"])
     check("Second booking works", response.status_code, 201)
-
+ 
     # --- Rules ---
     check(
         "Same patient, same time is refused",
@@ -138,10 +138,10 @@ try:
     )
     check(
         "Non-JSON body is refused",
-        meru_reception.post("/api/appointments", data="hello", content_type="text/plain").status_code,
+            meru_reception.post("/api/appointments", data="hello", content_type="text/plain").status_code,
         400,
     )
-
+ 
     # --- Listing and isolation ---
     meru_ids = [a["appointment_id"] for a in meru_reception.get("/api/appointments").get_json()]
     check("Meru list contains the new appointment", first["appointment_id"] in meru_ids, True)
@@ -153,7 +153,7 @@ try:
     check("Default list shows only Scheduled", all(a["status"] == "Scheduled" for a in scheduled), True)
     dates = [a["appointment_datetime"] for a in scheduled]
     check("Scheduled list is soonest first", dates == sorted(dates), True)
-
+ 
     # --- Changing the status ---
     first_id, second_id = first["appointment_id"], second["appointment_id"]
     check("Kisumu cannot cancel a Meru appointment", kisumu_reception.put(f"/api/appointments/{first_id}", json={"status": "Cancelled"}).status_code, 404)
@@ -162,18 +162,18 @@ try:
     check("Pharmacist cannot change status", meru_pharmacist.put(f"/api/appointments/{first_id}", json={"status": "Cancelled"}).status_code, 403)
     check("Status cannot go back to Scheduled", meru_reception.put(f"/api/appointments/{first_id}", json={"status": "Scheduled"}).status_code, 400)
     check("Unknown status is refused", meru_reception.put(f"/api/appointments/{first_id}", json={"status": "Banana"}).status_code, 400)
-
+ 
     response = meru_clinician.put(f"/api/appointments/{first_id}", json={"status": "Completed"})
     check("Clinician marks it completed", response.status_code, 200)
     check("Status is now Completed", response.get_json()["status"], "Completed")
     check("A completed appointment cannot change again", meru_clinician.put(f"/api/appointments/{first_id}", json={"status": "Completed"}).status_code, 409)
     check("A completed appointment cannot be cancelled", meru_reception.put(f"/api/appointments/{first_id}", json={"status": "Cancelled"}).status_code, 409)
-
+ 
     response = meru_reception.put(f"/api/appointments/{second_id}", json={"status": "Cancelled"})
     check("Receptionist cancels the second one", response.status_code, 200)
     check("Cancelled appointment cannot be cancelled again", meru_reception.put(f"/api/appointments/{second_id}", json={"status": "Cancelled"}).status_code, 409)
     check("Missing appointment gives 404", meru_reception.put("/api/appointments/999999", json={"status": "Cancelled"}).status_code, 404)
-
+ 
     done = [a["appointment_id"] for a in meru_reception.get("/api/appointments?status=Completed").get_json()]
     check("Completed filter finds it", first_id in done, True)
     cancelled = [a["appointment_id"] for a in meru_reception.get("/api/appointments?status=Cancelled").get_json()]
@@ -188,6 +188,6 @@ try:
     check("Anonymous is sent to login", anonymous.get("/appointments").status_code, 302)
 finally:
     cleanup()
-
+ 
 print()
 print("ALL TESTS PASSED" if failures == 0 else f"{failures} TEST(S) FAILED")

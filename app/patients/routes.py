@@ -1,7 +1,7 @@
 import re
-
+ 
 from flask import Blueprint, jsonify, render_template, request
-
+ 
 from db import fetch_all, fetch_one, transaction
 from app.auth.decorators import (
     login_required,
@@ -10,11 +10,11 @@ from app.auth.decorators import (
     current_user_id,
 )
 from app.patients.validators import validate_patient
-
+ 
 patients_bp = Blueprint("patients", __name__)
-
+ 
 NUMBER_PATTERN = re.compile(r"^(.+)-(\d+)$")
-
+ 
 PATIENT_COLUMNS = """
     patient_id,
     patient_number,
@@ -23,16 +23,16 @@ PATIENT_COLUMNS = """
     phone,
     created_at
 """
-
-
+ 
+ 
 def to_json(row):
     """Turn dates and times into text such as 1990-03-14."""
     return {
         key: value.isoformat() if hasattr(value, "isoformat") else value
         for key, value in row.items()
     }
-
-
+ 
+ 
 def next_patient_number(cur, facility_id):
     """Work out the next number for this facility, for example MRU-0007."""
     cur.execute(
@@ -45,26 +45,26 @@ def next_patient_number(cur, facility_id):
         if match and int(match.group(2)) >= highest:
             prefix, highest = match.group(1), int(match.group(2))
     return f"{prefix}-{highest + 1:04d}"
-
-
+ 
+ 
 # ---------- page ----------
-
+ 
 @patients_bp.route("/patients")
 @login_required
 @role_required("receptionist", "clinician")
 def patients_page():
     return render_template("patients.html")
-
-
+ 
+ 
 # ---------- API ----------
-
+ 
 @patients_bp.route("/api/patients", methods=["GET"])
 @login_required
 @role_required("receptionist", "clinician")
 def list_patients():
     search = request.args.get("search", "").strip()
     pattern = f"%{search}%"
-
+ 
     patients = fetch_all(
         f"""
         SELECT {PATIENT_COLUMNS}
@@ -77,22 +77,23 @@ def list_patients():
         (current_facility_id(), pattern, pattern),
     )
     return jsonify([to_json(p) for p in patients])
-
-
+ 
+ 
 @patients_bp.route("/api/patients", methods=["POST"])
 @login_required
 @role_required("receptionist")
 def create_patient():
     data = request.get_json(silent=True)
     if not isinstance(data, dict):
-        return jsonify({"error": "Send the patient details as JSON"}), 400
 
+           return jsonify({"error": "Send the patient details as JSON"}), 400
+ 
     clean, errors = validate_patient(data)
     if errors:
         return jsonify({"errors": errors}), 400
-
+ 
     facility_id = current_facility_id()
-
+ 
     with transaction() as cur:
         # Lock this facility's row so two receptionists registering at the
         # same moment cannot be given the same patient number.
@@ -101,7 +102,7 @@ def create_patient():
             (facility_id,),
         )
         patient_number = next_patient_number(cur, facility_id)
-
+ 
         cur.execute(
             f"""
             INSERT INTO patients
@@ -120,10 +121,10 @@ def create_patient():
             ),
         )
         patient = cur.fetchone()
-
+ 
     return jsonify(to_json(patient)), 201
-
-
+ 
+ 
 @patients_bp.route("/api/patients/<int:patient_id>", methods=["GET"])
 @login_required
 @role_required("receptionist", "clinician")
@@ -137,13 +138,13 @@ def get_patient(patient_id):
         """,
         (patient_id, current_facility_id()),
     )
-
+ 
     if patient is None:
         return jsonify({"error": "Patient not found"}), 404
-
+ 
     return jsonify(to_json(patient))
-
-
+ 
+ 
 @patients_bp.route("/api/patients/<int:patient_id>", methods=["PUT"])
 @login_required
 @role_required("receptionist")
@@ -151,11 +152,10 @@ def update_patient(patient_id):
     data = request.get_json(silent=True)
     if not isinstance(data, dict):
         return jsonify({"error": "Send the patient details as JSON"}), 400
-
-    clean, errors = validate_patient(data)
+        clean, errors = validate_patient(data)
     if errors:
         return jsonify({"errors": errors}), 400
-
+ 
     with transaction() as cur:
         cur.execute(
             f"""
@@ -176,8 +176,8 @@ def update_patient(patient_id):
             ),
         )
         patient = cur.fetchone()
-
+ 
     if patient is None:
         return jsonify({"error": "Patient not found"}), 404
-
+ 
     return jsonify(to_json(patient))

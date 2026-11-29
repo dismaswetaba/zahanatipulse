@@ -1,10 +1,10 @@
 {% extends "base.html" %}
-
+ 
 {% block title %}Queue – ZahanatiPulse{% endblock %}
-
+ 
 {% block content %}
     <h1>Today's queue</h1>
-
+ 
     {% if session.role == "receptionist" %}
     <section class="panel">
         <h2>Add a patient to the queue</h2>
@@ -12,36 +12,36 @@
             <label for="patient-search">Find patient</label>
             <input type="search" id="patient-search"
                    placeholder="Type a name or patient number">
-
+ 
             <label for="patient">Patient</label>
             <select id="patient" required></select>
-
+ 
             <label for="department">Department</label>
             <select id="department" required>
                 {% for department in departments %}
                     <option>{{ department }}</option>
                 {% endfor %}
-            </select>
-
+                </select>
+ 
             <label for="appointment">Appointment (optional)</label>
             <select id="appointment"></select>
-
+ 
             <button type="submit">Add to queue</button>
             <p id="queue-message" class="message" role="status"></p>
         </form>
     </section>
     {% endif %}
-
+ 
     <section class="panel">
         <h2>Waiting list</h2>
-
+ 
         <label for="status-filter">Show</label>
         <select id="status-filter">
             <option value="Waiting">Waiting</option>
             <option value="active">Everyone still in the queue</option>
             <option value="all">All of today</option>
         </select>
-
+ 
         <label for="department-filter">Department</label>
         <select id="department-filter">
             <option value="all">All departments</option>
@@ -49,7 +49,7 @@
                 <option>{{ department }}</option>
             {% endfor %}
         </select>
-
+ 
         <div class="table-wrap">
             <table class="table">
                 <thead>
@@ -67,28 +67,28 @@
         <p id="empty" class="message" role="status"></p>
     </section>
 {% endblock %}
-
+ 
 {% block scripts %}
 <script>
     const listBody = document.getElementById("queue-list");
     const emptyMessage = document.getElementById("empty");
     const statusFilter = document.getElementById("status-filter");
     const departmentFilter = document.getElementById("department-filter");
-
+ 
     function makeCell(text) {
         const td = document.createElement("td");
         td.textContent = text || "";
         return td;
     }
-
+ 
     function waitingText(entry) {
         if (entry.status !== "Waiting") {
             return "";
         }
         const minutes = Math.max(0, Math.round((Date.now() - new Date(entry.issued_at)) / 60000));
         return minutes + " min";
-    }
-
+}
+ 
     function formatWhen(isoText) {
         return new Date(isoText).toLocaleString("en-GB", {
             timeZone: "Africa/Nairobi",
@@ -96,7 +96,7 @@
             timeStyle: "short"
         });
     }
-
+ 
     async function loadQueue() {
         const status = encodeURIComponent(statusFilter.value);
         const department = encodeURIComponent(departmentFilter.value);
@@ -114,7 +114,7 @@
             listBody.replaceChildren();
             emptyMessage.className = "message";
             emptyMessage.textContent = entries.length ? "" : "Nobody in the queue.";
-
+ 
             for (const entry of entries) {
                 const row = document.createElement("tr");
                 row.appendChild(makeCell(entry.queue_number));
@@ -130,13 +130,13 @@
             emptyMessage.textContent = error.message || "Network error.";
         }
     }
-
+ 
     statusFilter.addEventListener("change", loadQueue);
     departmentFilter.addEventListener("change", loadQueue);
-
+ 
     // Refresh the list every 15 seconds so the screen stays current.
     setInterval(loadQueue, 15000);
-
+ 
     // ----- add-to-queue form (receptionist only) -----
     const queueForm = document.getElementById("queue-form");
     if (queueForm) {
@@ -144,25 +144,25 @@
         const patientSearch = document.getElementById("patient-search");
         const appointmentSelect = document.getElementById("appointment");
         let scheduledAppointments = [];
-
+ 
         function updateAppointmentOptions() {
             appointmentSelect.replaceChildren();
             const none = document.createElement("option");
             none.value = "";
             none.textContent = "No appointment (walk-in)";
             appointmentSelect.appendChild(none);
-
+ 
             const patientId = Number(patientSelect.value);
             for (const item of scheduledAppointments) {
                 if (item.patient_id === patientId) {
-                    const option = document.createElement("option");
+                                        const option = document.createElement("option");
                     option.value = item.appointment_id;
                     option.textContent = formatWhen(item.appointment_datetime) + " – " + item.service;
                     appointmentSelect.appendChild(option);
                 }
             }
         }
-
+ 
         async function loadScheduledAppointments() {
             const response = await fetch("/api/appointments?status=Scheduled");
             if (response.ok) {
@@ -170,7 +170,7 @@
             }
             updateAppointmentOptions();
         }
-
+ 
         async function loadPatientOptions() {
             const term = encodeURIComponent(patientSearch.value.trim());
             const response = await fetch("/api/patients?search=" + term);
@@ -187,20 +187,20 @@
             }
             updateAppointmentOptions();
         }
-
+ 
         let searchTimer;
         patientSearch.addEventListener("input", () => {
             clearTimeout(searchTimer);
             searchTimer = setTimeout(loadPatientOptions, 300);
         });
         patientSelect.addEventListener("change", updateAppointmentOptions);
-
+ 
         queueForm.addEventListener("submit", async (event) => {
             event.preventDefault();
             const message = document.getElementById("queue-message");
             message.className = "message";
             message.textContent = "";
-
+ 
             try {
                 const response = await fetch("/api/queue", {
                     method: "POST",
@@ -212,7 +212,7 @@
                     })
                 });
                 const data = await response.json();
-
+ 
                 if (response.ok) {
                     message.className = "message ok";
                     message.textContent = "Added " + data.patient_name + " to " +
@@ -222,18 +222,18 @@
                     message.className = "message bad";
                     message.textContent = data.errors
                         ? Object.values(data.errors).join(" ")
-                        : (data.error || "Something went wrong.");
+                                            : (data.error || "Something went wrong.");
                 }
             } catch (error) {
                 message.className = "message bad";
                 message.textContent = "Network error. Please try again.";
             }
         });
-
+ 
         loadPatientOptions();
         loadScheduledAppointments();
     }
-
+ 
     loadQueue();
 </script>
 {% endblock %}
