@@ -33,6 +33,7 @@ def create_app():
 
     from app.auth.routes import auth_bp
     from app.patients.routes import patients_bp
+    #Added appontments module
     from app.appointments.routes import appointments_bp
     from app.queues.routes import queues_bp
 

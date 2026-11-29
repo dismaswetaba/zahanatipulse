@@ -4,10 +4,10 @@ from contextlib import contextmanager
 import psycopg2
 from psycopg2.extras import RealDictCursor
 from dotenv import load_dotenv
- 
+
 load_dotenv()
- 
- 
+
+
 def get_connection():
     database_url = os.getenv("DATABASE_URL")
 
@@ -30,8 +30,8 @@ def fetch_all(sql, params=()):
             return cur.fetchall()
     finally:
         conn.close()
- 
- 
+
+
 def fetch_one(sql, params=()):
     """Run a SELECT query and return one row, or None if no row exists."""
     rows = fetch_all(sql, params)
