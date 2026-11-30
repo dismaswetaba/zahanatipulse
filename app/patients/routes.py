@@ -152,10 +152,11 @@ def update_patient(patient_id):
     data = request.get_json(silent=True)
     if not isinstance(data, dict):
         return jsonify({"error": "Send the patient details as JSON"}), 400
-        clean, errors = validate_patient(data)
+
+    clean, errors = validate_patient(data)
     if errors:
         return jsonify({"errors": errors}), 400
- 
+
     with transaction() as cur:
         cur.execute(
             f"""
@@ -176,8 +177,8 @@ def update_patient(patient_id):
             ),
         )
         patient = cur.fetchone()
- 
+
     if patient is None:
         return jsonify({"error": "Patient not found"}), 404
- 
+
     return jsonify(to_json(patient))
