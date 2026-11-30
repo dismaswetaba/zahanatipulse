@@ -15,13 +15,12 @@
  
             <label for="patient">Patient</label>
             <select id="patient" required></select>
- 
-            <label for="department">Department</label>
+                        <label for="department">Department</label>
             <select id="department" required>
                 {% for department in departments %}
                     <option>{{ department }}</option>
                 {% endfor %}
-                </select>
+            </select>
  
             <label for="appointment">Appointment (optional)</label>
             <select id="appointment"></select>
@@ -32,13 +31,30 @@
     </section>
     {% endif %}
  
+    {% if session.role == "clinician" %}
     <section class="panel">
-        <h2>Waiting list</h2>
+        <h2>Call the next patient</h2>
+        <label for="call-department">Department</label>
+        <select id="call-department">
+            <option value="all">Any department</option>
+            {% for department in departments %}
+                <option>{{ department }}</option>
+            {% endfor %}
+        </select>
+        <button type="button" id="call-next">Call next patient</button>
+        <p id="call-message" class="message" role="status"></p>
+    </section>
+    {% endif %}
+ 
+    <section class="panel">
+        <h2>Queue</h2>
  
         <label for="status-filter">Show</label>
         <select id="status-filter">
-            <option value="Waiting">Waiting</option>
-            <option value="active">Everyone still in the queue</option>
+            <option value="active" selected>Everyone still in the queue</option>
+            <option value="Waiting">Waiting only</option>
+            <option value="Completed">Completed</option>
+            <option value="Cancelled">Cancelled</option>
             <option value="all">All of today</option>
         </select>
  
@@ -59,6 +75,7 @@
                         <th>Department</th>
                         <th>Status</th>
                         <th>Waiting</th>
+                        <th>Action</th>
                     </tr>
                 </thead>
                 <tbody id="queue-list"></tbody>
@@ -70,6 +87,7 @@
  
 {% block scripts %}
 <script>
+    const ROLE = {{ session.role|tojson }};
     const listBody = document.getElementById("queue-list");
     const emptyMessage = document.getElementById("empty");
     const statusFilter = document.getElementById("status-filter");
@@ -87,7 +105,7 @@
         }
         const minutes = Math.max(0, Math.round((Date.now() - new Date(entry.issued_at)) / 60000));
         return minutes + " min";
-}
+    }
  
     function formatWhen(isoText) {
         return new Date(isoText).toLocaleString("en-GB", {
@@ -95,6 +113,56 @@
             dateStyle: "medium",
             timeStyle: "short"
         });
+    }
+ 
+    function actionButton(label, entryId, newStatus, question) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "small-button";
+        button.textContent = label;
+        button.addEventListener("click", () => {
+            if (!question || confirm(question)) {
+                changeStatus(entryId, newStatus);
+            }
+        });
+        return button;
+    }
+ 
+    function actionsFor(entry) {
+        const cell = document.createElement("td");
+        if (ROLE === "clinician") {
+            if (entry.status === "Waiting") {
+                cell.appendChild(actionButton("Call", entry.queue_entry_id, "Called", null));
+            }
+            if (entry.status === "Called") {
+                cell.appendChild(actionButton("Start", entry.queue_entry_id, "In Service", null));
+            }
+            if (entry.status === "In Service") {
+                cell.appendChild(actionButton("Complete", entry.queue_entry_id, "Completed",
+                    "Mark this patient as completed?"));
+            }
+        }
+        if (ROLE === "receptionist" && (entry.status === "Waiting" || entry.status === "Called")) {
+            cell.appendChild(actionButton("Cancel", entry.queue_entry_id, "Cancelled",
+                "Remove this patient from the queue?"));
+        }
+        return cell;
+}
+ 
+    async function changeStatus(entryId, newStatus) {
+        emptyMessage.className = "message";
+        const response = await fetch("/api/queue/" + entryId, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ status: newStatus })
+        });
+        if (!response.ok) {
+            const data = await response.json();
+            emptyMessage.className = "message bad";
+            emptyMessage.textContent = data.error || "Could not change the status.";
+            return;
+        }
+        loadQueue();
     }
  
     async function loadQueue() {
@@ -122,6 +190,7 @@
                 row.appendChild(makeCell(entry.department));
                 row.appendChild(makeCell(entry.status));
                 row.appendChild(makeCell(waitingText(entry)));
+                row.appendChild(actionsFor(entry));
                 listBody.appendChild(row);
             }
         } catch (error) {
@@ -136,6 +205,42 @@
  
     // Refresh the list every 15 seconds so the screen stays current.
     setInterval(loadQueue, 15000);
+ 
+    // ----- call next patient (clinician only) -----
+    const callButton = document.getElementById("call-next");
+    if (callButton) {
+        callButton.addEventListener("click", async () => {
+            const message = document.getElementById("call-message");
+            message.className = "message";
+            message.textContent = "";
+            callButton.disabled = true;
+try {
+                const response = await fetch("/api/queue/call-next", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        department: document.getElementById("call-department").value
+                    })
+                });
+                const data = await response.json();
+ 
+                if (response.ok) {
+                    message.className = "message now-calling";
+                    message.textContent = "Now calling: number " + data.queue_number + " – " +
+                        data.patient_name + " (" + data.department + ")";
+                    loadQueue();
+                } else {
+                    message.className = "message bad";
+                    message.textContent = data.error || "Something went wrong.";
+                }
+            } catch (error) {
+                message.className = "message bad";
+                message.textContent = "Network error. Please try again.";
+            } finally {
+                callButton.disabled = false;
+            }
+        });
+    }
  
     // ----- add-to-queue form (receptionist only) -----
     const queueForm = document.getElementById("queue-form");
@@ -155,7 +260,7 @@
             const patientId = Number(patientSelect.value);
             for (const item of scheduledAppointments) {
                 if (item.patient_id === patientId) {
-                                        const option = document.createElement("option");
+                    const option = document.createElement("option");
                     option.value = item.appointment_id;
                     option.textContent = formatWhen(item.appointment_datetime) + " – " + item.service;
                     appointmentSelect.appendChild(option);
@@ -175,7 +280,7 @@
             const term = encodeURIComponent(patientSearch.value.trim());
             const response = await fetch("/api/patients?search=" + term);
             if (!response.ok) {
-                return;
+return;
             }
             const patients = await response.json();
             patientSelect.replaceChildren();
@@ -222,7 +327,7 @@
                     message.className = "message bad";
                     message.textContent = data.errors
                         ? Object.values(data.errors).join(" ")
-                                            : (data.error || "Something went wrong.");
+                        : (data.error || "Something went wrong.");
                 }
             } catch (error) {
                 message.className = "message bad";
