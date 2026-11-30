@@ -15,14 +15,13 @@
 
             <label for="patient">Patient</label>
             <select id="patient" required></select>
-
-            <label for="department">Department</label>
+                        <label for="department">Department</label>
             <select id="department" required>
                 {% for department in departments %}
                     <option>{{ department }}</option>
                 {% endfor %}
             </select>
-
+ 
             <label for="appointment">Appointment (optional)</label>
             <select id="appointment"></select>
 
@@ -31,7 +30,7 @@
         </form>
     </section>
     {% endif %}
-
+ 
     {% if session.role == "clinician" %}
     <section class="panel">
         <h2>Call the next patient</h2>
@@ -46,10 +45,10 @@
         <p id="call-message" class="message" role="status"></p>
     </section>
     {% endif %}
-
+ 
     <section class="panel">
         <h2>Queue</h2>
-
+ 
         <label for="status-filter">Show</label>
         <select id="status-filter">
             <option value="active" selected>Everyone still in the queue</option>
@@ -107,7 +106,7 @@
         const minutes = Math.max(0, Math.round((Date.now() - new Date(entry.issued_at)) / 60000));
         return minutes + " min";
     }
-
+ 
     function formatWhen(isoText) {
         return new Date(isoText).toLocaleString("en-GB", {
             timeZone: "Africa/Nairobi",
@@ -115,7 +114,7 @@
             timeStyle: "short"
         });
     }
-
+ 
     function actionButton(label, entryId, newStatus, question) {
         const button = document.createElement("button");
         button.type = "button";
@@ -128,7 +127,7 @@
         });
         return button;
     }
-
+ 
     function actionsFor(entry) {
         const cell = document.createElement("td");
         if (ROLE === "clinician") {
@@ -148,8 +147,8 @@
                 "Remove this patient from the queue?"));
         }
         return cell;
-    }
-
+}
+ 
     async function changeStatus(entryId, newStatus) {
         emptyMessage.className = "message";
         const response = await fetch("/api/queue/" + entryId, {
@@ -165,7 +164,7 @@
         }
         loadQueue();
     }
-
+ 
     async function loadQueue() {
         const status = encodeURIComponent(statusFilter.value);
         const department = encodeURIComponent(departmentFilter.value);
@@ -206,7 +205,7 @@
 
     // Refresh the list every 15 seconds so the screen stays current.
     setInterval(loadQueue, 15000);
-
+ 
     // ----- call next patient (clinician only) -----
     const callButton = document.getElementById("call-next");
     if (callButton) {
@@ -215,8 +214,7 @@
             message.className = "message";
             message.textContent = "";
             callButton.disabled = true;
-
-            try {
+try {
                 const response = await fetch("/api/queue/call-next", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
@@ -225,7 +223,7 @@
                     })
                 });
                 const data = await response.json();
-
+ 
                 if (response.ok) {
                     message.className = "message now-calling";
                     message.textContent = "Now calling: number " + data.queue_number + " – " +
@@ -243,7 +241,7 @@
             }
         });
     }
-
+ 
     // ----- add-to-queue form (receptionist only) -----
     const queueForm = document.getElementById("queue-form");
     if (queueForm) {
@@ -282,7 +280,7 @@
             const term = encodeURIComponent(patientSearch.value.trim());
             const response = await fetch("/api/patients?search=" + term);
             if (!response.ok) {
-                return;
+return;
             }
             const patients = await response.json();
             patientSelect.replaceChildren();
