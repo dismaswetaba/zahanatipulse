@@ -152,7 +152,7 @@ def update_patient(patient_id):
     data = request.get_json(silent=True)
     if not isinstance(data, dict):
         return jsonify({"error": "Send the patient details as JSON"}), 400
-        clean, errors = validate_patient(data)
+    clean, errors = validate_patient(data)
     if errors:
         return jsonify({"errors": errors}), 400
  
@@ -164,7 +164,7 @@ def update_patient(patient_id):
                 date_of_birth = %s,
                 phone = %s
             WHERE patient_id = %s
-              AND facility_id = %s
+            AND facility_id = %s
             RETURNING {PATIENT_COLUMNS}
             """,
             (
