@@ -161,3 +161,24 @@ select {
   border-radius: 6px;
 }
 
+/* ---- inventory page ---- */
+[hidden] { display: none !important; }
+.alert {
+  background: #fdecea;
+  color: #8a1f11;
+  border-left: 4px solid #c0392b;
+  padding: 0.75rem 1rem;
+  border-radius: 6px;
+  margin-bottom: 1.5rem;
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: normal;
+}
+.check input { width: auto; margin: 0; }
+tr.low-stock td { background: #fff4e5; }
+tr.out-of-stock td { background: #fdecea; font-weight: bold; }
+
+
