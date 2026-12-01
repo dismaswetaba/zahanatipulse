@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta, timezone
+import random
  
 from app import create_app
 from db import get_connection
@@ -8,7 +9,7 @@ DEMO_PASSWORD = "Demo@1234"
 EAT = timezone(timedelta(hours=3))
 failures = 0
 created_ids = []
- 
+
  
 def login(client, email):
     response = client.post(
@@ -29,11 +30,17 @@ def check(label, actual, expected):
         f"(got {actual}, expected {expected})"
     )
  
- 
 def future(days, hour=10, minute=0):
-    """A time in the future, written the way the booking form sends it."""
+    """A random time in the future, so one run never clashes with another."""
     moment = datetime.now(EAT) + timedelta(days=days)
-    return moment.replace(hour=hour, minute=minute, second=0, microsecond=0).strftime("%Y-%m-%dT%H:%M")
+    moment = moment.replace(
+        hour=hour,
+        minute=random.randint(0, 59),
+        second=random.randint(0, 59),
+        microsecond=0,
+    )
+    return moment.strftime("%Y-%m-%dT%H:%M:%S")
+
  
  
 def cleanup():
