@@ -1,0 +1,273 @@
+{% extends "base.html" %}
+
+{% block title %}Inventory – ZahanatiPulse{% endblock %}
+
+{% block content %}
+    <h1>Medicine inventory</h1>
+
+    <div id="low-alert" class="alert" role="alert" hidden></div>
+
+    <section class="panel">
+        <h2>Record a stock movement</h2>
+        <form id="movement-form">
+            <label for="medicine">Medicine</label>
+            <select id="medicine" required></select>
+
+            <label for="movement-type">Type</label>
+            <select id="movement-type" required>
+                <option value="received">Stock received</option>
+                <option value="issued">Stock issued</option>
+            </select>
+
+            <label for="quantity">Quantity</label>
+            <input type="number" id="quantity" min="1" max="100000" step="1" required>
+
+            <button type="submit">Save movement</button>
+            <p id="movement-message" class="message" role="status"></p>
+        </form>
+    </section>
+
+    <section class="panel">
+        <h2>Stock levels</h2>
+
+        <label for="search">Search</label>
+        <input type="search" id="search" placeholder="Type a medicine name">
+
+        <label class="check">
+            <input type="checkbox" id="low-only"> Show low stock only
+        </label>
+
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Medicine</th>
+                        <th>In stock</th>
+                        <th>Reorder level</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody id="stock-list"></tbody>
+            </table>
+        </div>
+        <p id="stock-empty" class="message" role="status"></p>
+    </section>
+
+    <section class="panel">
+        <h2>Recent movements</h2>
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>When</th>
+                        <th>Medicine</th>
+                        <th>Type</th>
+                        <th>Quantity</th>
+                        <th>Recorded by</th>
+                    </tr>
+                </thead>
+                <tbody id="movement-list"></tbody>
+            </table>
+        </div>
+        <p id="movement-empty" class="message" role="status"></p>
+    </section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const stockBody = document.getElementById("stock-list");
+    const stockEmpty = document.getElementById("stock-empty");
+    const movementBody = document.getElementById("movement-list");
+    const movementEmpty = document.getElementById("movement-empty");
+    const medicineSelect = document.getElementById("medicine");
+    const searchBox = document.getElementById("search");
+    const lowOnly = document.getElementById("low-only");
+    const alertBox = document.getElementById("low-alert");
+
+    let items = [];
+
+    function makeCell(text) {
+        const td = document.createElement("td");
+        td.textContent = text === null || text === undefined ? "" : text;
+        return td;
+    }
+
+    function medicineLabel(item) {
+        return item.name + (item.strength ? " " + item.strength : "");
+    }
+
+    function statusText(item) {
+        if (item.out_of_stock) {
+            return "Out of stock";
+        }
+        return item.low_stock ? "Low" : "OK";
+    }
+
+    function formatWhen(isoText) {
+        return new Date(isoText).toLocaleString("en-GB", {
+            timeZone: "Africa/Nairobi",
+            dateStyle: "medium",
+            timeStyle: "short"
+        });
+    }
+
+    function renderAlert() {
+        const low = items.filter((item) => item.low_stock);
+        if (low.length === 0) {
+            alertBox.hidden = true;
+            alertBox.textContent = "";
+            return;
+        }
+        const parts = low.map((item) =>
+            medicineLabel(item) + " (" + item.quantity + " left, reorder at " + item.reorder_level + ")");
+        alertBox.textContent = "Low stock: " + parts.join("; ") + ".";
+        alertBox.hidden = false;
+    }
+
+    function renderTable() {
+        const term = searchBox.value.trim().toLowerCase();
+        const visible = items.filter((item) => {
+            if (lowOnly.checked && !item.low_stock) {
+                return false;
+            }
+            return !term || item.name.toLowerCase().includes(term);
+        });
+
+        stockBody.replaceChildren();
+        stockEmpty.className = "message";
+        stockEmpty.textContent = visible.length ? "" : "No medicines found.";
+
+        for (const item of visible) {
+            const row = document.createElement("tr");
+            if (item.out_of_stock) {
+                row.className = "out-of-stock";
+            } else if (item.low_stock) {
+                row.className = "low-stock";
+            }
+            row.appendChild(makeCell(medicineLabel(item) + (item.form ? " (" + item.form + ")" : "")));
+            row.appendChild(makeCell(item.quantity));
+            row.appendChild(makeCell(item.reorder_level));
+            row.appendChild(makeCell(statusText(item)));
+            stockBody.appendChild(row);
+        }
+    }
+
+    function renderOptions() {
+        const chosen = medicineSelect.value;
+        medicineSelect.replaceChildren();
+        const sorted = [...items].sort((a, b) => a.name.localeCompare(b.name));
+        for (const item of sorted) {
+            const option = document.createElement("option");
+            option.value = item.inventory_id;
+            option.textContent = medicineLabel(item) + " – " + item.quantity + " in stock";
+            medicineSelect.appendChild(option);
+        }
+        if (chosen) {
+            medicineSelect.value = chosen;
+        }
+    }
+
+    async function loadInventory() {
+        try {
+            const response = await fetch("/api/inventory");
+            if (response.status === 401) {
+                window.location.href = "/login";
+                return;
+            }
+            if (!response.ok) {
+                throw new Error("Could not load the inventory.");
+            }
+            items = await response.json();
+            renderAlert();
+            renderTable();
+            renderOptions();
+        } catch (error) {
+            stockEmpty.className = "message bad";
+            stockEmpty.textContent = error.message || "Network error.";
+        }
+    }
+
+    async function loadMovements() {
+        try {
+            const response = await fetch("/api/inventory/movements");
+            if (!response.ok) {
+                throw new Error("Could not load the movements.");
+            }
+            const movements = await response.json();
+            movementBody.replaceChildren();
+            movementEmpty.className = "message";
+            movementEmpty.textContent = movements.length ? "" : "No movements yet.";
+
+            for (const movement of movements) {
+                const row = document.createElement("tr");
+                row.appendChild(makeCell(formatWhen(movement.created_at)));
+                row.appendChild(makeCell(movement.medicine_name +
+                    (movement.strength ? " " + movement.strength : "")));
+                row.appendChild(makeCell(movement.movement_type === "received" ? "Received" : "Issued"));
+                row.appendChild(makeCell(movement.quantity_changed));
+                row.appendChild(makeCell(movement.recorded_by));
+                movementBody.appendChild(row);
+            }
+        } catch (error) {
+            movementEmpty.className = "message bad";
+            movementEmpty.textContent = error.message || "Network error.";
+        }
+    }
+
+    searchBox.addEventListener("input", renderTable);
+    lowOnly.addEventListener("change", renderTable);
+
+    document.getElementById("movement-form").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const message = document.getElementById("movement-message");
+        const quantityInput = document.getElementById("quantity");
+        const submitButton = event.target.querySelector("button[type=submit]");
+        message.className = "message";
+        message.textContent = "";
+        submitButton.disabled = true;
+
+        try {
+            const response = await fetch("/api/inventory/movements", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    inventory_id: medicineSelect.value,
+                    movement_type: document.getElementById("movement-type").value,
+                    quantity: quantityInput.value
+                })
+            });
+            const data = await response.json();
+
+            if (response.ok) {
+                const verb = data.movement_type === "received" ? "Received" : "Issued";
+                message.className = "message ok";
+                message.textContent = verb + " " + data.quantity_changed + " × " +
+                    data.medicine_name + (data.strength ? " " + data.strength : "") +
+                    ". Now " + data.quantity_after + " in stock.";
+                quantityInput.value = "";
+                loadInventory();
+                loadMovements();
+            } else {
+                message.className = "message bad";
+                message.textContent = data.errors
+                    ? Object.values(data.errors).join(" ")
+                    : (data.error || "Something went wrong.");
+            }
+        } catch (error) {
+            message.className = "message bad";
+            message.textContent = "Network error. Please try again.";
+        } finally {
+            submitButton.disabled = false;
+        }
+    });
+
+    // Keep the screen current if someone else changes the stock.
+    setInterval(() => {
+        loadInventory();
+        loadMovements();
+    }, 30000);
+
+    loadInventory();
+    loadMovements();
+</script>
+{% endblock %}
