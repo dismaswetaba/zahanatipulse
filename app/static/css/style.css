@@ -205,7 +205,11 @@ tr.out-of-stock td { background: #fdecea; font-weight: bold; }
 .bar-fill { display: block; background: #1f4e79; height: 100%; }
 .bar-value { width: 2.5rem; text-align: right; font-weight: bold; }
 .hint { color: #666; font-size: 0.9rem; }
+<<<<<<< HEAD
 .summary-text { white-space: pre-wrap; line-height: 1.5; }
 
 
 
+=======
+.summary-text { white-space: pre-wrap; line-height: 1.5; }
+>>>>>>> feature/dashboard

@@ -1,25 +1,25 @@
 from datetime import datetime
- 
+
 from db import fetch_all, fetch_one
 from app.queues.validators import QUEUE_STATUSES
 from app.utils import EAT, kenya_today
- 
+
 # Which roles may see which groups of numbers.
 PATIENT_FLOW_ROLES = ("admin", "receptionist", "clinician")
 STOCK_ROLES = ("admin", "pharmacist")
- 
- 
+
+
 def collect_stats(facility_id, role):
     """Count things for ONE facility. Only returns what this role may see."""
     stats = {}
- 
+
     if role in PATIENT_FLOW_ROLES:
         row = fetch_one(
             "SELECT COUNT(*) AS n FROM patients WHERE facility_id = %s",
             (facility_id,),
         )
         stats["total_patients"] = row["n"]
- 
+
         by_status = {status: 0 for status in QUEUE_STATUSES}
         rows = fetch_all(
             """
@@ -32,11 +32,11 @@ def collect_stats(facility_id, role):
         )
         for item in rows:
             by_status[item["status"]] = item["n"]
- 
+
         stats["queue_by_status"] = by_status
         stats["waiting_now"] = by_status["Waiting"]
         stats["completed_today"] = by_status["Completed"]
- 
+
         row = fetch_one(
             """
             SELECT COUNT(*) AS n
@@ -48,7 +48,7 @@ def collect_stats(facility_id, role):
             (facility_id, datetime.now(EAT)),
         )
         stats["upcoming_appointments"] = row["n"]
- 
+
     if role in STOCK_ROLES:
         row = fetch_one(
             """
@@ -62,6 +62,5 @@ def collect_stats(facility_id, role):
         )
         stats["low_stock_count"] = row["low_count"]
         stats["out_of_stock_count"] = row["out_count"]
- 
-    return stats
 
+    return stats

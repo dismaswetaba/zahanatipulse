@@ -8,15 +8,15 @@
         Welcome, {{ session.full_name }}. You are logged in as a
         {{ session.role }} at {{ session.facility_name }}.
     </p>
- 
+
     <div id="stat-cards" class="stat-grid"></div>
     <p id="dashboard-message" class="message" role="status"></p>
- 
+
     <section class="panel" id="queue-panel" hidden>
         <h2>Today's queue</h2>
         <div id="queue-bars"></div>
     </section>
- 
+
     {% if session.role == "admin" %}
     <section class="panel">
         <h2>Daily summary</h2>
@@ -30,7 +30,7 @@
     </section>
     {% endif %}
 {% endblock %}
- 
+
 {% block scripts %}
 <script>
     const CARDS = [
@@ -41,14 +41,14 @@
         { key: "low_stock_count", label: "Medicines low on stock", warn: true },
         { key: "out_of_stock_count", label: "Medicines out of stock", warn: true }
     ];
- 
+
     const QUEUE_ORDER = ["Waiting", "Called", "In Service", "Completed", "Cancelled"];
- 
+
     const cardGrid = document.getElementById("stat-cards");
     const dashboardMessage = document.getElementById("dashboard-message");
     const queuePanel = document.getElementById("queue-panel");
     const queueBars = document.getElementById("queue-bars");
- 
+
     function renderCards(data) {
         cardGrid.replaceChildren();
         for (const card of CARDS) {
@@ -60,52 +60,52 @@
             if (card.warn && data[card.key] > 0) {
                 box.className = "stat stat-warn";
             }
- 
+
             const number = document.createElement("div");
             number.className = "stat-number";
             number.textContent = data[card.key];
- 
+
             const label = document.createElement("div");
             label.className = "stat-label";
             label.textContent = card.label;
- 
+
             box.appendChild(number);
             box.appendChild(label);
             cardGrid.appendChild(box);
         }
     }
- 
+
     function renderQueueBars(byStatus) {
         const counts = QUEUE_ORDER.map((status) => byStatus[status] || 0);
         const biggest = Math.max(1, ...counts);
         queueBars.replaceChildren();
- 
+
         QUEUE_ORDER.forEach((status, index) => {
             const row = document.createElement("div");
             row.className = "bar-row";
- 
+
             const name = document.createElement("span");
             name.className = "bar-name";
             name.textContent = status;
- 
+
             const track = document.createElement("span");
             track.className = "bar-track";
             const fill = document.createElement("span");
             fill.className = "bar-fill";
             fill.style.width = (counts[index] / biggest * 100) + "%";
             track.appendChild(fill);
- 
+
             const value = document.createElement("span");
             value.className = "bar-value";
             value.textContent = counts[index];
- 
+
             row.appendChild(name);
             row.appendChild(track);
             row.appendChild(value);
             queueBars.appendChild(row);
         });
     }
- 
+
     async function loadDashboard() {
         try {
             const response = await fetch("/api/dashboard");
@@ -120,7 +120,7 @@
             dashboardMessage.className = "message";
             dashboardMessage.textContent = "";
             renderCards(data);
- 
+
             if (data.queue_by_status) {
                 queuePanel.hidden = false;
                 renderQueueBars(data.queue_by_status);
@@ -130,24 +130,25 @@
             dashboardMessage.textContent = error.message || "Network error.";
         }
     }
+
     {% if session.role == "admin" %}
     // ----- AI summary (admin only) -----
     const summaryButton = document.getElementById("summary-button");
     if (summaryButton) {
         const summaryText = document.getElementById("summary-text");
         const summaryNotice = document.getElementById("summary-notice");
- 
+
         summaryButton.addEventListener("click", async () => {
             summaryNotice.className = "message";
             summaryNotice.textContent = "";
             summaryText.textContent = "";
             summaryButton.disabled = true;
             summaryButton.textContent = "Writing summary...";
- 
+
             try {
                 const response = await fetch("/api/ai/summary", { method: "POST" });
                 const data = await response.json();
- 
+
                 if (response.ok) {
                     summaryText.textContent = data.summary;
                     if (data.notice) {
@@ -167,9 +168,8 @@
             }
         });
     }
- 
     {% endif %}
- 
+
     // Keep the numbers current.
     setInterval(loadDashboard, 30000);
     loadDashboard();
