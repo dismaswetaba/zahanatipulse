@@ -18,6 +18,12 @@ def home():
 def login_page():
     return render_template("login.html")
 
+@auth_bp.route("/staff")
+@login_required
+@role_required("admin")
+def staff_page():
+    return render_template("staff.html")
+
 
 @auth_bp.route("/dashboard")
 @login_required

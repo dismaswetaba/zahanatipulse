@@ -175,7 +175,8 @@ try:
         check("The automatic summary has the numbers", str(data_of(meru_admin)["total_patients"]) in body["summary"], True)
         check("The rest of the dashboard still works", meru_admin.get("/api/dashboard").status_code, 200)
     # --- The AI helper itself (no real internet used) ---
-    saved_key = os.environ.pop("AI_API_KEY", None)
+    saved_key = os.environ.pop("GEMINI_API_KEY", None)
+    saved_model = os.environ.pop("GEMINI_MODEL", None)
     try:
         raised = False
         try:
@@ -194,42 +195,43 @@ try:
             captured["body"] = request.data
             return FakeResponse('{"content": [{"type": "text", "text": "Hello "}, {"type": "text", "text": "there"}]}')
         with mock.patch.object(ai.urllib.request, "urlopen", fake_urlopen):
-            check("Text blocks are joined", ask_ai("hi"), "Hello there")
-        check("The request goes to the Messages address", captured["url"], "https://api.anthropic.com/v1/messages")
+            check("Text parts are joined", ask_ai("hi"), "Hello there")
+        check("The request goes to the default model", captured["url"], "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent")
         check("The request is a POST", captured["method"], "POST")
-        check("The key is sent in the header", captured["headers"]["x-api-key"], "test-key-123")
-        check("The version header is sent", captured["headers"]["anthropic-version"], "2023-06-01")
+        check("The key is sent in the header", captured["headers"]["x-goog-api-key"], "test-key-123")
+        check("The key is not in the address", "test-key-123" in captured["url"], False)
         check("The key is not in the body", b"test-key-123" in captured["body"], False)
-        for label, effect in (
-            ("A network error", urllib.error.URLError("offline")),
-            ("A timeout", TimeoutError("slow")),
-        ):
-            with mock.patch.object(ai.urllib.request, "urlopen", mock.Mock(side_effect=effect)):
-                raised = False
-                try:
-                    ask_ai("hi")
-                except AIUnavailable:
-                    raised = True
-                check(f"{label} means the AI is unavailable", raised, True)
-        for label, payload in (
-            ("Garbage text", "not json at all"),
-            ("An empty answer", '{"content": []}'),
-            ("The wrong shape", '{"error": "oops"}'),
-        ):
-            with mock.patch.object(ai.urllib.request, "urlopen", lambda r, timeout=None, p=payload: FakeResponse(p)):
-                raised = False
-                try:
-                    ask_ai("hi")
-                except AIUnavailable:
-                    raised = True
-                check(f"{label} means the AI is unavailable", raised, True)
-        long_reply = '{"content": [{"type": "text", "text": "' + "a" * 5000 + '"}]}'
+        check("The question is in the body", b'"text": "hi"' in captured["body"], True)
+ 
+        os.environ["GEMINI_MODEL"] = "gemini-test-model"
+        with mock.patch.object(ai.urllib.request, "urlopen", fake_urlopen):
+            ask_ai("hi")
+        check("GEMINI_MODEL changes the model", "/models/gemini-test-model:generateContent" in captured["url"], True)
+ 
+        os.environ["GEMINI_MODEL"] = "bad/model?x=1"
+        check("A strange model name is refused", fails_with(payload="{}"), "GEMINI_MODEL is not valid")
+        os.environ.pop("GEMINI_MODEL")
+ 
+        check("A network error means the AI is unavailable", fails_with(effect=urllib.error.URLError("offline")), "URLError")
+        check("A timeout means the AI is unavailable", fails_with(effect=TimeoutError("slow")), "TimeoutError")
+        check("A refused key is reported by number only", fails_with(effect=urllib.error.HTTPError("https://x", 403, "Forbidden", {}, None)), "HTTP 403")
+        check("Garbage text means the AI is unavailable", fails_with(payload="not json at all") is not None, True)
+        check("No candidates means the AI is unavailable", fails_with(payload='{"candidates": []}') is not None, True)
+        check("A blocked answer means the AI is unavailable", fails_with(payload='{"promptFeedback": {"blockReason": "SAFETY"}}') is not None, True)
+        check("Missing parts means the AI is unavailable", fails_with(payload='{"candidates": [{"content": {}}]}') is not None, True)
+        check("Empty text means the AI is unavailable", fails_with(payload='{"candidates": [{"content": {"parts": []}}]}') is not None, True)
+ 
+        long_reply = '{"candidates": [{"content": {"parts": [{"text": "' + "a" * 5000 + '"}]}}]}'
         with mock.patch.object(ai.urllib.request, "urlopen", lambda r, timeout=None: FakeResponse(long_reply)):
             check("A very long answer is cut short", len(ask_ai("hi")), ai.MAX_REPLY_CHARACTERS)
     finally:
-        os.environ.pop("AI_API_KEY", None)
+        os.environ.pop("GEMINI_API_KEY", None)
+        os.environ.pop("GEMINI_MODEL", None)
         if saved_key is not None:
-            os.environ["AI_API_KEY"] = saved_key
+            os.environ["GEMINI_API_KEY"] = saved_key
+        if saved_model is not None:
+            os.environ["GEMINI_MODEL"] = saved_model
+
 finally:
     cleanup()
 
