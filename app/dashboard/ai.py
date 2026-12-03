@@ -3,7 +3,11 @@ import os
 import re
 import urllib.error
 import urllib.request
+<<<<<<< HEAD
  
+=======
+
+>>>>>>> feature/deploy
 API_BASE = "https://generativelanguage.googleapis.com/v1beta/models"
 DEFAULT_MODEL = "gemini-3.5-flash"
 MODEL_PATTERN = re.compile(r"^[A-Za-z0-9._-]+$")
@@ -63,11 +67,19 @@ def ask_ai(prompt):
     api_key = os.getenv("GEMINI_API_KEY")
     if not api_key:
         raise AIUnavailable("GEMINI_API_KEY is not set")
+<<<<<<< HEAD
  
     model = os.getenv("GEMINI_MODEL") or DEFAULT_MODEL
     if not MODEL_PATTERN.match(model):
         raise AIUnavailable("GEMINI_MODEL is not valid")
  
+=======
+
+    model = os.getenv("GEMINI_MODEL") or DEFAULT_MODEL
+    if not MODEL_PATTERN.match(model):
+        raise AIUnavailable("GEMINI_MODEL is not valid")
+
+>>>>>>> feature/deploy
     body = json.dumps({
         "contents": [{"parts": [{"text": prompt}]}],
         "generationConfig": {"maxOutputTokens": 1024, "temperature": 0.3},
@@ -93,8 +105,13 @@ def ask_ai(prompt):
     except (OSError, ValueError) as error:
         raise AIUnavailable(type(error).__name__) from error
 
-    blocks = data.get("content") if isinstance(data, dict) else None
-    if not isinstance(blocks, list):
+    candidates = data.get("candidates") if isinstance(data, dict) else None
+    if not isinstance(candidates, list) or not candidates:
+        raise AIUnavailable("no answer")
+
+    content = candidates[0].get("content") if isinstance(candidates[0], dict) else None
+    parts = content.get("parts") if isinstance(content, dict) else None
+    if not isinstance(parts, list):
         raise AIUnavailable("unexpected reply")
 
     text = "".join(

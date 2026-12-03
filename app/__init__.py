@@ -1,5 +1,4 @@
 import os
- 
 from flask import Flask, request, session
 from dotenv import load_dotenv
  
@@ -17,12 +16,10 @@ def create_app():
  
     app.config["SESSION_COOKIE_HTTPONLY"] = True
     app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
- 
     # Render sets RENDER=true, and serves the site over HTTPS. There the login
     # cookie is marked Secure, so browsers never send it over plain HTTP.
     if os.getenv("RENDER"):
         app.config["SESSION_COOKIE_SECURE"] = True
- 
     @app.after_request
     def add_safety_headers(response):
         response.headers["X-Content-Type-Options"] = "nosniff"
@@ -32,12 +29,10 @@ def create_app():
         if not request.path.startswith("/static/"):
             response.headers["Cache-Control"] = "no-store"
         return response
- 
     @app.route("/healthz")
     def healthz():
         # Render calls this to check the app is alive. It never touches the database.
         return "ok"
- 
     @app.context_processor
     def inject_navigation():
         role = session.get("role")

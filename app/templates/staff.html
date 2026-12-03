@@ -1,17 +1,16 @@
 {% extends "base.html" %}
- 
+
 {% block title %}Staff – ZahanatiPulse{% endblock %}
- 
+
 {% block content %}
     <h1>Staff</h1>
- 
+
     <section class="panel">
         <h2>Staff at {{ session.facility_name }}</h2>
         <p class="hint">
             You see only the staff of your own facility. Adding, changing and
             removing staff accounts is planned as the next feature.
         </p>
- 
         <div class="table-wrap">
             <table class="table">
                 <thead>
@@ -28,22 +27,20 @@
         <p id="staff-empty" class="message" role="status"></p>
     </section>
 {% endblock %}
- 
 {% block scripts %}
 <script>
     const staffBody = document.getElementById("staff-list");
     const staffEmpty = document.getElementById("staff-empty");
- 
     function makeCell(text) {
         const td = document.createElement("td");
         td.textContent = text || "";
         return td;
     }
- 
+
     function capitalise(text) {
         return text.charAt(0).toUpperCase() + text.slice(1);
     }
- 
+
     async function loadStaff() {
         try {
             const response = await fetch("/api/staff");
@@ -58,7 +55,6 @@
             staffBody.replaceChildren();
             staffEmpty.className = "message";
             staffEmpty.textContent = staff.length ? "" : "No staff found.";
- 
             for (const person of staff) {
                 const row = document.createElement("tr");
                 row.appendChild(makeCell(person.full_name));
@@ -72,8 +68,7 @@
             staffEmpty.textContent = error.message || "Network error.";
         }
     }
- 
+
     loadStaff();
 </script>
 {% endblock %}
-

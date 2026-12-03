@@ -24,7 +24,6 @@ def login_page():
 def staff_page():
     return render_template("staff.html")
 
-
 @auth_bp.route("/dashboard")
 @login_required
 def dashboard():

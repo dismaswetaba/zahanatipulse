@@ -174,7 +174,7 @@ try:
         check("A friendly notice is included", "not available" in body["notice"], True)
         check("The automatic summary has the numbers", str(data_of(meru_admin)["total_patients"]) in body["summary"], True)
         check("The rest of the dashboard still works", meru_admin.get("/api/dashboard").status_code, 200)
-    # --- The AI helper itself (no real internet used) ---
+       # --- The AI helper itself (no real internet used) ---
     saved_key = os.environ.pop("GEMINI_API_KEY", None)
     saved_model = os.environ.pop("GEMINI_MODEL", None)
     try:
@@ -185,7 +185,7 @@ try:
             raised = True
         check("No key means the AI is unavailable", raised, True)
 
-        os.environ["AI_API_KEY"] = "test-key-123"
+        os.environ["GEMINI_API_KEY"] = "test-key-123"
         captured = {}
 
         def fake_urlopen(request, timeout=None):
@@ -193,7 +193,21 @@ try:
             captured["method"] = request.get_method()
             captured["headers"] = {k.lower(): v for k, v in request.header_items()}
             captured["body"] = request.data
-            return FakeResponse('{"content": [{"type": "text", "text": "Hello "}, {"type": "text", "text": "there"}]}')
+            return FakeResponse('{"candidates": [{"content": {"parts": [{"text": "Hello "}, {"text": "there"}]}}]}')
+
+        def fails_with(effect=None, payload=None):
+            """True if ask_ai gives up (raises AIUnavailable) in this situation."""
+            if effect is not None:
+                patch = mock.patch.object(ai.urllib.request, "urlopen", mock.Mock(side_effect=effect))
+            else:
+                patch = mock.patch.object(ai.urllib.request, "urlopen", lambda r, timeout=None: FakeResponse(payload))
+            with patch:
+                try:
+                    ask_ai("hi")
+                except AIUnavailable as error:
+                    return str(error)
+            return None
+
         with mock.patch.object(ai.urllib.request, "urlopen", fake_urlopen):
             check("Text parts are joined", ask_ai("hi"), "Hello there")
         check("The request goes to the default model", captured["url"], "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent")
@@ -202,16 +216,15 @@ try:
         check("The key is not in the address", "test-key-123" in captured["url"], False)
         check("The key is not in the body", b"test-key-123" in captured["body"], False)
         check("The question is in the body", b'"text": "hi"' in captured["body"], True)
- 
         os.environ["GEMINI_MODEL"] = "gemini-test-model"
         with mock.patch.object(ai.urllib.request, "urlopen", fake_urlopen):
             ask_ai("hi")
         check("GEMINI_MODEL changes the model", "/models/gemini-test-model:generateContent" in captured["url"], True)
- 
+
         os.environ["GEMINI_MODEL"] = "bad/model?x=1"
         check("A strange model name is refused", fails_with(payload="{}"), "GEMINI_MODEL is not valid")
         os.environ.pop("GEMINI_MODEL")
- 
+
         check("A network error means the AI is unavailable", fails_with(effect=urllib.error.URLError("offline")), "URLError")
         check("A timeout means the AI is unavailable", fails_with(effect=TimeoutError("slow")), "TimeoutError")
         check("A refused key is reported by number only", fails_with(effect=urllib.error.HTTPError("https://x", 403, "Forbidden", {}, None)), "HTTP 403")
@@ -220,10 +233,9 @@ try:
         check("A blocked answer means the AI is unavailable", fails_with(payload='{"promptFeedback": {"blockReason": "SAFETY"}}') is not None, True)
         check("Missing parts means the AI is unavailable", fails_with(payload='{"candidates": [{"content": {}}]}') is not None, True)
         check("Empty text means the AI is unavailable", fails_with(payload='{"candidates": [{"content": {"parts": []}}]}') is not None, True)
- 
         long_reply = '{"candidates": [{"content": {"parts": [{"text": "' + "a" * 5000 + '"}]}}]}'
         with mock.patch.object(ai.urllib.request, "urlopen", lambda r, timeout=None: FakeResponse(long_reply)):
-            check("A very long answer is cut short", len(ask_ai("hi")), ai.MAX_REPLY_CHARACTERS)
+            check("A very long answer is cut short", len(ai.ask_ai("hi")), ai.MAX_REPLY_CHARACTERS)
     finally:
         os.environ.pop("GEMINI_API_KEY", None)
         os.environ.pop("GEMINI_MODEL", None)
@@ -231,7 +243,6 @@ try:
             os.environ["GEMINI_API_KEY"] = saved_key
         if saved_model is not None:
             os.environ["GEMINI_MODEL"] = saved_model
-
 finally:
     cleanup()
 
