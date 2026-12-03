@@ -80,3 +80,4 @@ def me():
         "facility_id": session["facility_id"],
         "facility_name": session["facility_name"],
     })
+
