@@ -7,7 +7,7 @@ body.app { display: block; }
     gap: 1rem 1.5rem;
     background: #1f4e79;
     color: #fff;
-    padding: 0.75rem 1.5rem;
+    padding: 0.75rem 1.5rem; 
 }
 .topbar .brand { font-weight: bold; font-size: 1.1rem; }
 .topbar nav { display: flex; flex-wrap: wrap; gap: 1rem; flex: 1; }
@@ -18,7 +18,7 @@ body.app { display: block; }
     width: auto;
     margin: 0;
     padding: 0.4rem 0.8rem;
-    background: #fff;
+    background:rgba(255, 255, 255, 0.9);
     color: #1f4e79;
 }
 .content { max-width: 960px; margin: 1.5rem auto; padding: 0 1rem; }
@@ -111,14 +111,14 @@ body.app { display: block; }
   width: auto;
   margin: 0;
   padding: 0.4rem 0.8rem;
-  background: #fff;
+  background:rgba(255, 255, 255, 0.9);
   color: #1f4e79;
 }
 .content { max-width: 960px; margin: 1.5rem auto; padding: 0 1rem; }
 
 /* ---- patients page ---- */
 .panel {
-  background: #fff;
+  background:rgba(255, 255, 255, 0.9);
   padding: 1.25rem;
   border-radius: 8px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
