@@ -2,7 +2,7 @@ import os
 import sys
 from dotenv import load_dotenv
 from run_sql import run_file
-from seed import run_seed
+from database.seed import run_seed
 
 load_dotenv()
 
