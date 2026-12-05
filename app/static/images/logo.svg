@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="ZahanatiPulse">
+  <rect width="48" height="48" rx="12" fill="#1976D2"/>
+  <path d="M20 10h8v10h10v8H28v10h-8V28H10v-8h10z" fill="#fff" opacity=".18"/>
+  <path d="M6 26h9l4-9 6 16 5-12 3 5h9" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
