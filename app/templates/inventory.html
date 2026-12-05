@@ -146,7 +146,7 @@
             row.appendChild(makeCell(medicineLabel(item) + (item.form ? " (" + item.form + ")" : "")));
             row.appendChild(makeCell(item.quantity));
             row.appendChild(makeCell(item.reorder_level));
-            row.appendChild(makeCell(statusText(item)));
+            row.appendChild(statusCell(statusText(item)));
             stockBody.appendChild(row);
         }
     }
@@ -202,7 +202,7 @@
                 row.appendChild(makeCell(formatWhen(movement.created_at)));
                 row.appendChild(makeCell(movement.medicine_name +
                     (movement.strength ? " " + movement.strength : "")));
-                row.appendChild(makeCell(movement.movement_type === "received" ? "Received" : "Issued"));
+                row.appendChild(statusCell(movement.movement_type === "received" ? "Received" : "Issued"));
                 row.appendChild(makeCell(movement.quantity_changed));
                 row.appendChild(makeCell(movement.recorded_by));
                 movementBody.appendChild(row);

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="ZahanatiPulse Pattern">
+  <rect width="240" height="240" fill="#F4F8FB"/>
+
+  <!-- Tile 1 (Top-Left) -->
+  <path d="M50 30h16v20h20v16H66v20H50V66H30V50h20z" fill="#1976D2" opacity=".10"/>
+  <path d="M22 62h18l8-18 12 32 10-24 6 10h18" fill="none" stroke="#1976D2" stroke-opacity=".28" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Tile 2 (Top-Right) -->
+  <path d="M170 30h16v20h20v16h-20v20h-16V66h-20V50h20z" fill="#0D9488" opacity=".10"/>
+  <path d="M142 62h18l8-18 12 32 10-24 6 10h18" fill="none" stroke="#0D9488" stroke-opacity=".28" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Tile 3 (Bottom-Left) -->
+  <path d="M50 150h16v20h20v16H66v20H50v-20H30v-16h20z" fill="#0D9488" opacity=".10"/>
+  <path d="M22 182h18l8-18 12 32 10-24 6 10h18" fill="none" stroke="#0D9488" stroke-opacity=".28" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Tile 4 (Bottom-Right) -->
+  <path d="M170 150h16v20h20v16h-20v20h-16v-20h-20v-16h20z" fill="#1976D2" opacity=".10"/>
+  <path d="M142 182h18l8-18 12 32 10-24 6 10h18" fill="none" stroke="#1976D2" stroke-opacity=".28" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

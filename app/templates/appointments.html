@@ -86,6 +86,9 @@
         button.type = "button";
                 button.className = "small-button";
         button.textContent = label;
+            if (newStatus === "Cancelled") {
+            button.className += " danger";
+        }
         button.addEventListener("click", () => {
             if (confirm(question)) {
                 changeStatus(appointmentId, newStatus);
@@ -131,7 +134,7 @@
                 row.appendChild(makeCell(formatWhen(item.appointment_datetime)));
                 row.appendChild(makeCell(item.patient_number + " – " + item.patient_name));
                 row.appendChild(makeCell(item.service));
-                row.appendChild(makeCell(item.status));
+                row.appendChild(statusCell(item.status));
  
                 const actionCell = document.createElement("td");
                 if (item.status === "Scheduled" && ROLE === "receptionist") {

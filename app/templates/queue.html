@@ -120,6 +120,9 @@
         button.type = "button";
         button.className = "small-button";
         button.textContent = label;
+            if (newStatus === "Cancelled") {
+            button.className += " danger";
+        }
         button.addEventListener("click", () => {
             if (!question || confirm(question)) {
                 changeStatus(entryId, newStatus);
@@ -188,7 +191,7 @@
                 row.appendChild(makeCell(entry.queue_number));
                 row.appendChild(makeCell(entry.patient_number + " – " + entry.patient_name));
                 row.appendChild(makeCell(entry.department));
-                row.appendChild(makeCell(entry.status));
+                row.appendChild(statusCell(entry.status));
                 row.appendChild(makeCell(waitingText(entry)));
                 row.appendChild(actionsFor(entry));
                 listBody.appendChild(row);

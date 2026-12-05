@@ -3,11 +3,11 @@
 {% block title %}Dashboard – ZahanatiPulse{% endblock %}
  
 {% block content %}
-    <h1>Dashboard</h1>
-    <p>
-        Welcome, {{ session.full_name }}. You are logged in as a
-        {{ session.role }} at {{ session.facility_name }}.
-    </p>
+    <section class="welcome">
+        <p class="kicker">{{ session.facility_name }}</p>
+        <h1>Welcome back, {{ session.full_name }}</h1>
+        <p>You are signed in as {{ session.role }}. Here is how your facility is doing today.</p>
+    </section>
 
     <div id="stat-cards" class="stat-grid"></div>
     <p id="dashboard-message" class="message" role="status"></p>

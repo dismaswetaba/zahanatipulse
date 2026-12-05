@@ -1,49 +1,96 @@
+{#- Change this one line if your logo file has another name -#}
+{% set LOGO = "images/logo.svg" %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>ZahanatiPulse – Login</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ZahanatiPulse – Login</title>
+  <link rel="icon" href="{{ url_for('static', filename=LOGO) }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
-    <main class="card">
-    <h1>ZahanatiPulse</h1>
-    <p class="subtitle">Staff login</p>
-    <form id="login-form">
-        <label for="email">Email</label>
-        <input type="email" id="email" required autocomplete="username">
-        <label for="password">Password</label>
-        <input type="password" id="password" required autocomplete="current-password">
-        <button type="submit">Log in</button>
-        <p id="message" class="error"></p>
-    </form>
-    </main> 
+  <div class="login-page">
+    <section class="login-art" aria-hidden="false">
+      <div class="brand-row">
+        <img src="{{ url_for('static', filename=LOGO) }}" alt="" onerror="this.style.display='none'">
+        <span>ZahanatiPulse</span>
+      </div>
 
-    <script>
+      <div>
+        <h2>Care that moves at the speed of your clinic</h2>
+        <p>One calm place for patients, appointments, queues and medicine stock, built for health facilities across Kenya.</p>
+        <ul class="login-points">
+          <li>Every facility sees only its own records</li>
+          <li>Each role sees only the tools it needs</li>
+          <li>Live queue and low-stock alerts</li>
+        </ul>
+      </div>
+
+      <small>Demonstration system. Only fictional data is used.</small>
+    </section>
+
+    <main class="login-side">
+      <div class="login-card">
+        <h1>Welcome back</h1>
+        <p class="subtitle">Sign in with your staff account.</p>
+
+        <form id="login-form">
+          <label for="email">Email</label>
+          <input type="email" id="email" required autocomplete="username" placeholder="name@facility.test">
+
+          <label for="password">Password</label>
+          <div class="password-row">
+            <input type="password" id="password" required autocomplete="current-password">
+            <button type="button" class="toggle" id="toggle-password" aria-label="Show the password">Show</button>
+          </div>
+
+          <button type="submit">Sign in</button>
+          <p id="message" class="message bad" role="alert"></p>
+        </form>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const passwordInput = document.getElementById("password");
+    const toggleButton = document.getElementById("toggle-password");
+
+    toggleButton.addEventListener("click", () => {
+      const hidden = passwordInput.type === "password";
+      passwordInput.type = hidden ? "text" : "password";
+      toggleButton.textContent = hidden ? "Hide" : "Show";
+      toggleButton.setAttribute("aria-label", hidden ? "Hide the password" : "Show the password");
+    });
+
     document.getElementById("login-form").addEventListener("submit", async (e) => {
-        e.preventDefault();
-        const message = document.getElementById("message");
-        message.textContent = "";
-        try {
+      e.preventDefault();
+      const message = document.getElementById("message");
+      const submit = e.target.querySelector("button[type=submit]");
+      message.textContent = "";
+      submit.disabled = true;
+      submit.textContent = "Signing in...";
+      try {
         const res = await fetch("/api/auth/login", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
             email: document.getElementById("email").value,
-            password: document.getElementById("password").value
-            })
+            password: passwordInput.value
+          })
         });
         const data = await res.json();
         if (res.ok) {
-            window.location.href = "/dashboard";
-        } else {
-            message.textContent = data.error || "Login failed";
+          window.location.href = "/dashboard";
+          return;
         }
-        } catch (err) {
-        message.textContent = "Could not reach the server";
-        }
+        message.textContent = data.error || "Login failed";
+      } catch (err) {
+        message.textContent = "Could not reach the server. Check your internet and try again.";
+      }
+      submit.disabled = false;
+      submit.textContent = "Sign in";
     });
-    </script>
+  </script>
 </body>
 </html>
